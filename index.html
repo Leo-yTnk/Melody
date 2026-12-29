@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f5f7"><title>Melody 1.7.0 — Biblioteca musical</title>
+<link rel="stylesheet" href="./src/styles/base.css">
+<link rel="stylesheet" href="./src/styles/components.css">
+<link rel="stylesheet" href="./src/styles/motion.css">
+<link rel="stylesheet" href="./src/styles/surfaces.css">
+<link rel="stylesheet" href="./src/styles/player.css">
+<link rel="stylesheet" href="./src/styles/studio.css">
+</head>
+<body>
+<div class="shell" id="shell">
+<aside id="side" aria-label="Navegação lateral">
+</aside>
+<main class="main">
+<header class="bar float" id="bar">
+</header>
+<div class="scroll" id="scroll">
+<section class="page" id="page" aria-label="Conteúdo">
+<div class="motion-boot" role="status">
+<div>
+<h1>Melody</h1>
+<p>Carregando biblioteca local…</p>
+<noscript>Ative o JavaScript para abrir o Melody.</noscript>
+</div>
+</div>
+</section>
+</div>
+<section id="mini" class="mini float" aria-label="Miniplayer" hidden>
+</section>
+<nav class="tabs float" id="tabs" aria-label="Navegação principal">
+</nav>
+</main>
+<section class="context" id="context" aria-label="Fila lateral">
+</section>
+</div>
+<dialog id="sheet" class="overlay">
+<div class="sheethead">
+<h2 id="sheetTitle">
+</h2>
+<button class="icon" id="close" aria-label="Fechar">
+</button>
+</div>
+<div class="sheetbody" id="sheetBody">
+</div>
+</dialog>
+<div class="toast" role="status" id="toast" hidden>
+</div>
+<audio id="audio" preload="metadata">
+</audio>
+<script defer src="./src/js/core/dom.js"></script>
+<script defer src="./src/js/audio/media.js"></script>
+<script defer src="./src/js/ui/components.js"></script>
+<script defer src="./src/js/core/storage.js"></script>
+<script defer src="./src/js/core/state.js"></script>
+<script defer src="./src/js/library/import.js"></script>
+<script defer src="./src/js/audio/engine.js"></script>
+<script defer src="./src/js/audio/playback.js"></script>
+<script defer src="./src/js/ui/navigation.js"></script>
+<script defer src="./src/js/ui/library-pages.js"></script>
+<script defer src="./src/js/ui/player-pages.js"></script>
+<script defer src="./src/js/ui/studio-pages.js"></script>
+<script defer src="./src/js/ui/workspace-pages.js"></script>
+<script defer src="./src/js/ui/settings.js"></script>
+<script defer src="./src/js/ui/render.js"></script>
+<script defer src="./src/js/core/actions.js"></script>
+<script defer src="./src/js/audio/session.js"></script>
+<script defer src="./src/js/ui/gestures.js"></script>
+<script defer src="./src/js/core/bootstrap.js"></script>
+<script defer src="./src/js/core/i18n.js"></script>
+<script defer src="./src/js/core/diagnostics.js"></script>
+<script defer src="./src/js/audio/eq.js"></script>
+<script defer src="./src/js/audio/pitch-tempo.js"></script>
+<script defer src="./src/js/audio/analysis.js"></script>
+<script defer src="./src/js/library/practice.js"></script>
+<script defer src="./src/js/audio/profiles.js"></script>
+<script defer src="./src/js/audio/mastering.js"></script>
+<script defer src="./src/js/main.js"></script>
+</body>
+</html>

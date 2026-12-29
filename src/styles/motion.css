@@ -1,0 +1,102 @@
+/* 1.1.2 — shared-element choreography, no root screenshot required */
+.motion-flight { position:fixed; margin:0; pointer-events:none; z-index:9; transform-origin:0 0; contain:layout style; }
+.motion-flight.art-flight { overflow:hidden; }
+.motion-flight > * { pointer-events:none!important; }
+.motion-panel { position:fixed; pointer-events:none; z-index:8; transform-origin:0 0; }
+.motion-slot { visibility:hidden!important; pointer-events:none!important; }
+.motion-boot { display:grid; place-items:center; min-height:180px; color:var(--muted); gap:12px; text-align:center; }
+.motion-boot .logo { margin:auto; }
+.player .controls .icon { transition:background-color var(--state) var(--ease-out),color var(--state) var(--ease-out),transform var(--tap) var(--ease-out); }
+.player [data-state=true] .i { filter:drop-shadow(0 0 4px #ffffff40); }
+.tabs button .i,.nav .i { transition:transform 220ms var(--ease-out); }
+.tabs button.active .i,.nav.active .i { transform:scale(1.08); }
+.shell.motion-fold { transition:grid-template-columns 300ms var(--ease-out); }
+.context { overscroll-behavior:contain; }
+.biglyric { transform-origin:center left; transition:opacity 240ms var(--ease-out),color 240ms var(--ease-out),background-color 240ms var(--ease-out),transform 280ms var(--ease-out); }
+.biglyric.now { transform:translateX(3px); }
+.lyviewport[style*="center"] .biglyric.now { transform:none; }
+.mini .art,.player .art { overflow:hidden; }
+@media(max-width:740px) { .fullplayer .player .art { max-width:100%; } .motion-flight { z-index:10; } }
+@media(prefers-reduced-motion:reduce) { .biglyric.now { transform:none; } }
+.reduce .biglyric.now { transform:none; }
+
+.player-options { max-width:640px; margin:var(--s5) auto 0; }
+.player-options .sectionhead { margin-top:var(--s5); }
+.player-options > .group { color:var(--ink); }
+.player-options .help { color:inherit; opacity:.8; overflow-wrap:anywhere; }
+.player-options .segments { color:var(--ink); flex-wrap:wrap; }
+.player-adjustments .tempo { min-width:0; }
+.pitch-controls { display:grid; gap:var(--s3); padding:var(--s3) var(--s4); border-top:1px solid var(--line); }
+.pitch-controls .sl input[type=range] { width:100%; }
+.pitch-controls .btn { justify-self:start; }
+.pitch-controls .sl output { color:var(--muted); }
+@media(min-width:741px) {
+  .player-adjustments { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pitch-controls { border-top:0; border-left:1px solid var(--line); }
+}
+
+/* Shared controls */
+:root { --tap:120ms; --state:170ms; --ease-out:cubic-bezier(.22,.78,.26,1); }
+.segments {
+  display:inline-flex; align-items:stretch; gap:3px; max-width:100%;
+  padding:3px; border-radius:var(--r-control); background:var(--soft);
+}
+.segment {
+  position:relative; isolation:isolate; display:grid; place-items:center; flex:1 1 auto;
+  min-width:0; min-height:42px; padding:8px 12px; border-radius:calc(var(--r-control) - 3px);
+  font-size:.88rem; font-weight:650; text-align:center; line-height:1.2; overflow-wrap:anywhere; cursor:pointer;
+}
+.segment input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+.segment:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+.segment[aria-current], .segment:has(input:checked) {
+  background:var(--base); color:var(--ink); box-shadow:0 1px 4px #0002;
+}
+.segment:has(input:active) { opacity:.75; }
+.segment[aria-current].segment-moving { background:transparent; box-shadow:none; }
+.segment-flight { position:absolute; inset:0; z-index:-1; border-radius:inherit; background:var(--base);
+  box-shadow:0 1px 4px #0002; transform-origin:left; pointer-events:none; }
+.tool-segments { display:flex; width:fit-content; margin:0 0 var(--s4); }
+.tool-content { min-width:0; }
+.tool-content > .choice-segments { margin-bottom:var(--s3); }
+.tool-content > .sectionhead:first-child { margin-top:0; }
+.tool-content .wave { color:var(--accent); width:100%; }
+.slider-setting .sl { width:100%; }
+.slider-setting .sl input[type=range] { width:100%; max-width:none; }
+.sl output { inline-size:auto; font-variant-numeric:tabular-nums; }
+.processing-control strong, .processing-control small { display:block; }
+.processing-control small { margin-top:4px; color:var(--muted); }
+.tempo-switch { display:flex; align-items:center; gap:8px; min-height:36px; }
+.tempo-switch input[role=switch] { height:26px; }
+.practice-card {
+  margin-top:var(--s4); padding:var(--s4); background:var(--soft); border-radius:var(--r-panel);
+}
+.practice-card h2 { margin:0 0 var(--s3); overflow-wrap:anywhere; }
+.practice-card .tools { margin:0; }
+.analysis-summary { color:var(--muted); margin-bottom:var(--s4); }
+@media (max-width:480px) {
+  .segment { padding-inline:8px; }
+  .tool-segments { width:100%; }
+  .setting:has(> .choice-segments) > span:first-child { flex-basis:100%; }
+}
+
+[data-pitch-status]:empty { display:none; }
+.row[data-track], .controls [data-act="prev"], .controls [data-act="skip"], .tempo [data-step] {
+  -webkit-touch-callout:none;
+  user-select:none;
+}
+.hold-active,.hold-static { position:relative; }
+.hold-active { animation:hold-press 140ms cubic-bezier(.2,.8,.25,1) both; }
+.row.hold-active { --hold-scale:.988; }
+.hold-active::after,.hold-static::after {
+  content:""; position:absolute; inset:auto 15% 3px; height:2px;
+  border-radius:2px; background:var(--accent); opacity:.85; pointer-events:none;
+}
+.hold-active::after { transform-origin:left; animation:hold-progress 460ms linear both; }
+.hold-fired::after { opacity:1; }
+@keyframes hold-press { to { scale:var(--hold-scale,.94); } }
+@keyframes hold-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@media (prefers-reduced-motion:reduce) {
+  .hold-active,.hold-active::after { animation:none; }
+}
+.import-status progress{display:block;width:100%;height:12px;accent-color:var(--accent);margin:12px 0 6px}.import-status #import-file{overflow-wrap:anywhere;min-height:1em}.import-result>div{min-width:0;overflow-wrap:anywhere}.import-result .sub{white-space:normal}.import-error{color:var(--danger)}.import-warning{color:var(--accentText)}.import-success{color:var(--accentText)}
+
