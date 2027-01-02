@@ -7,7 +7,7 @@ const node = new Proxy({}, {get: (_, k) => k === 'style' || k === 'classList' ? 
 const document = {querySelector: () => node, querySelectorAll: () => [], addEventListener: noop, documentElement: node, body: node};
 const context = vm.createContext({document, window:{addEventListener:noop},self:{origin:'http://localhost'},location:{protocol:'http:'},console,Audio:class{addEventListener(){}},matchMedia:()=>({addEventListener:noop}),localStorage:{getItem:()=>null,setItem:noop},setInterval:noop,setTimeout:noop,clearTimeout:noop,structuredClone,URL,TextDecoder,TextEncoder,crypto:require('node:crypto').webcrypto,navigator:{},performance});
 const root = path.resolve(__dirname,'..');
-const scripts = [...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script defer src="\.\/([^"]+)"/g)].map(m=>m[1]);
+const scripts = [...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script defer src="\.\/([^"]+)"/g)].map(m=>m[1].split('?')[0]);
 assert.equal(scripts.at(-1),'src/js/main.js');
 for(const ref of scripts.slice(0,-1)) vm.runInContext(fs.readFileSync(path.join(root,ref),'utf8'),context,{filename:ref});
 assert.equal(vm.runInContext('typeof init',context),'function');

@@ -5,9 +5,9 @@ root = Path(__file__).resolve().parent.parent
 html = (root / 'index.html').read_text()
 hashes = []
 def inline_css(match):
-    return '<style>\n' + (root / match[1]).read_text() + '\n</style>'
+    return '<style>\n' + (root / match[1].split('?')[0]).read_text() + '\n</style>'
 def inline_js(match):
-    code = '\n' + (root / match[1]).read_text() + '\n'
+    code = '\n' + (root / match[1].split('?')[0]).read_text() + '\n'
     if '</script' in code.lower():
         raise ValueError('Unexpected script closing tag')
     hashes.append("'sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode() + "'")
