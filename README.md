@@ -1,5 +1,5 @@
 # Melody
-Biblioteca musical pessoal e estúdio de áudio local. Versão 2.0.0.
+Biblioteca musical pessoal e estúdio de áudio local. Versão 2.1.0.
 
 ## Executar
 Não é necessário instalar dependências para usar o aplicativo.
@@ -31,3 +31,6 @@ Também execute `node scripts/check-load.cjs` para verificar ordem de carregamen
 
 ## Design 2.0
 Superfícies opacas, paleta terracota e neutros, página inicial editorial, atalhos compactos, resumo de coleção, biblioteca agrupada, controles de reprodução e estúdio consistentes. O motor de áudio e a estrutura de dados permanecem os mesmos.
+
+## Design 2.1
+Navegação em quatro áreas, página inicial sem painéis de indicadores, biblioteca por tarefa, ferramentas em lista, player ancorado na capa e transições compartilhadas de capa, título, controles e seleção de navegação. A versão estática mantém o mesmo código e não depende de conexão.

@@ -15,9 +15,14 @@ assert.equal(vm.runInContext("LyricsEngine.active(LyricsEngine.parse('[00:01.25]
 assert.equal(vm.runInContext('eqValues().length',context),10);
 console.log('OK: scripts carregados em ordem em ambiente simulado; inicialização disponível, letras e EQ verificados.');
 
-assert.ok(vm.runInContext("home().includes('Sua música') && home().includes('collection-summary')",context));
+assert.ok(vm.runInContext("home().includes('Sua biblioteca começa aqui') && !home().includes('collection-summary')",context));
 vm.runInContext("S.setTracks([{id:'test',name:'test.wav',title:'Faixa de teste',artist:'Artista',album:'Álbum de teste',duration:60,added:1,size:100,mime:'audio/wav',format:'WAV'}])",context);
-assert.ok(vm.runInContext("home().includes('Faixa de teste') && home().includes('home-columns') && library().includes('library-toolbar')",context));
-assert.ok(vm.runInContext("settings().includes('setting-glyph')",context));
-assert.ok(vm.runInContext("explore().includes('Ferramentas de escuta')",context));
-console.log('OK: home vazia e preenchida, biblioteca, exploração e ajustes renderizados.');
+assert.ok(vm.runInContext("home().includes('Faixa de teste') && home().includes('resume-line') && library().includes('library-toolbar')",context));
+assert.ok(vm.runInContext("library().includes('library-views') && library().includes('data-lib=\"group\"') && library().includes('library-display')",context));
+assert.ok(vm.runInContext("settings().includes('setting-glyph') && explore().includes('tool-list')",context));
+assert.equal(vm.runInContext("navSection({key:'studio',parent:'home'})",context),'explore');
+assert.equal(vm.runInContext("navSection({key:'list',parent:'home'})",context),'playlist');
+assert.equal(vm.runInContext("mainNav.length",context),4);
+vm.runInContext("S.id='test'",context);
+assert.ok(vm.runInContext("player().includes('player-cover') && player().includes('player-body') && player().includes('player-options')",context));
+console.log('OK: início vazio e preenchido, navegação, biblioteca, ferramentas, player e ajustes renderizados.');

@@ -70,7 +70,7 @@ function render() {
   if(!TransitionManager.busy)TransitionManager.clean();
   UIManager.render();
   TransitionManager.layout(before,TransitionManager.layoutSnapshot());
-  if(!TransitionManager.busy&&oldTrack&&S.route.key==='player'&&oldTrack!==S.id){$$('.player .art,.player h2,.player > .sub').forEach((e,i)=>MotionEngine.animate(e,[{opacity:.25,transform:'translateX(7px)'},{opacity:1,transform:'none'}],240+i*35));}
+  if(!TransitionManager.busy&&oldTrack&&S.route.key==='player'&&oldTrack!==S.id){$$('.player .art,.player h2,.player .sub').forEach((e,i)=>MotionEngine.animate(e,[{opacity:.25,transform:'translateX(7px)'},{opacity:1,transform:'none'}],240+i*35));}
 }
 function anchorPopover(button) {
   if (innerWidth < 741 || !button) return;

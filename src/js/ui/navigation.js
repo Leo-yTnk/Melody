@@ -121,7 +121,7 @@ class TransitionManager {
       if(slot.isConnected)slot.replaceWith(node);wrap.remove();if(this.flights.get(key)===f)this.flights.delete(key);
     };
     this.flights.set(key,f);
-    animation=wrap.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:from.radius},{transform:'none',borderRadius:look.borderRadius}],{duration,easing:'cubic-bezier(.22,.8,.22,1)',fill:'both'});
+    animation=wrap.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:from.radius},{transform:'none',borderRadius:look.borderRadius}],{duration,easing:MotionEngine.spring(360,34).easing,fill:'both'});
     animation.finished.then(f.finish,f.finish);
   }
   static panel(from,dest) {
@@ -138,7 +138,29 @@ class TransitionManager {
     const q=s=>root.querySelector(s);
     return {cover:q('.art'),title:q(player?'h2':'.trackname b'),artist:q(player?'.sub':'.trackname small'),toggle:q('[data-act=toggle]'),prev:q('[data-act=prev]'),skip:q('[data-act=skip]'),queue:q('[data-act=go][data-key=queue]')};
   }
+  static navSnapshot() {
+    return ['#side .nav.active','#tabs .tab.active'].map(selector=>{
+      const el=$(selector); return {selector,key:el?.dataset.key,rect:this.rect(el)};
+    });
+  }
+  static navTransition(snapshots) {
+    if(MotionEngine.reduced)return;
+    for(const old of snapshots){
+      const target=$(old.selector),rect=this.rect(target);
+      if(!old.rect||!rect||!target||old.key===target.dataset.key)continue;
+      const marker=document.createElement('div');
+      marker.className='nav-motion-marker'; marker.setAttribute('aria-hidden','true');
+      target.prepend(marker);target.classList.add('nav-moving');
+      const animation=MotionEngine.animate(marker,[
+        {transform:`translate(${old.rect.left-rect.left}px,${old.rect.top-rect.top}px) scale(${old.rect.width/rect.width},${old.rect.height/rect.height})`},
+        {transform:'none'}
+      ],MotionEngine.spring(360,34));
+      const finish=()=>{marker.remove();target.classList.remove('nav-moving')};
+      if(animation)animation.finished.then(finish,finish);else finish();
+    }
+  }
   static change(fn,back,origin,previous,next) {
+    const navBefore=this.navSnapshot();
     const sectionChange = previous?.key === next?.key &&
       ['study', 'recording'].includes(next.key) && previous.arg !== next.arg;
     const previousSegment = sectionChange && this.rect($('.segment-flight') || $('.tool-segments [aria-current]'));
@@ -147,13 +169,14 @@ class TransitionManager {
     const playerMorph=!songTransition&&isPlayer!==toPlayer&&!!S.current;
     const old=playerMorph?this.elements(isPlayer):{};
     const from=Object.fromEntries(Object.entries(old).map(([k,v])=>[k,this.snapshot(v,k)]));
-    const sourcePanel=isPlayer?$('.player'):$('#mini:not([hidden])');
-    const panel=playerMorph&&this.snapshot(sourcePanel);if(panel)panel.background=getComputedStyle(sourcePanel).backgroundColor;
-    const cover=playerMorph?null:this.snapshot(origin|| (back?$('#page .shared'):null),'collection');
+    if(playerMorph&&toPlayer&&origin?.dataset.artId===S.id)from.cover=this.snapshot(origin,'cover');
+    const trackPlayer = songTransition && (isPlayer||toPlayer);
+    const cover=playerMorph?null:this.snapshot(trackPlayer?$('#page .shared'):(origin||(back?$('#page .shared'):null)),'collection');
     if(!back&&cover&&origin){const btn=origin.closest('button');this.collectionOrigin=btn?{act:btn.dataset.act,id:btn.dataset.id,key:btn.dataset.key,value:btn.dataset.value}:null;}
     this.clean();this.busy=true;
     try{fn()}finally{this.busy=false;}
     if(MotionEngine.reduced||document.hidden)return;
+    this.navTransition(navBefore);
     if (sectionChange) {
       const segment = $('.tool-segments [aria-current]');
       const bounds = this.rect(segment);
@@ -175,8 +198,8 @@ class TransitionManager {
       return;
     }
     if(playerMorph){
-      const targets=this.elements(toPlayer),targetPanel=toPlayer?$('.player'):$('#mini:not([hidden])');
-      if(panel&&targetPanel)this.panel(panel,targetPanel);
+      const targets=this.elements(toPlayer);
+      // Only shared objects travel; avoid expanding an artificial background panel.
       for(const [k,d] of Object.entries(targets))this.morph(k,from[k],d,{art:k==='cover',duration:k==='cover'?420:380});
       const extra=toPlayer?$$('.player > select,.player .wave,.player .seek,.player .times,.player .controls > button:not([data-act=toggle]):not([data-act=prev]):not([data-act=skip]):not([data-key=queue]),.fullplayer .heading'):$$('#tabs,#bar');
       extra.filter(el=>!el.classList.contains('motion-slot')).forEach((el,i)=>MotionEngine.animate(el,[{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],Math.min(380,240+i*12)));
@@ -205,8 +228,8 @@ class TransitionManager {
     }
     // Animate only entering sections rather than fading or moving the entire app.
     const sections=Array.from($('#page').children).filter(e=>!e.contains(dest)&&!e.matches('.motion-slot')&&!e.querySelector('.motion-slot')).slice(0,7);
-    sections.forEach((el,i)=>MotionEngine.animate(el,[{opacity:.45,transform:`translateY(${back?-6:8}px)`},{opacity:1,transform:'none'}],Math.min(320,210+i*18)));
-    const active=$('#side .nav.active');if(active)MotionEngine.animate(active,[{opacity:.7},{opacity:1}],180);
+    sections.forEach((el,i)=>MotionEngine.animate(el,[{opacity:.72,transform:`translateY(${back?-4:5}px)`},{opacity:1,transform:'none'}],Math.min(240,175+i*8)));
+    
   }
   static layoutSnapshot(){
     if(this.busy||MotionEngine.reduced||document.hidden)return new Map();
@@ -277,3 +300,4 @@ class Router {
   }
 }
 window.addEventListener('popstate',e=>{if(e.state?.lyria){if($('#sheet').open)closeSheet();let r=e.state.lyria;if(S.history.at(-1)?.key===r.key)S.history.pop();Router.visit(r,true,$('#page .shared'))}});
+

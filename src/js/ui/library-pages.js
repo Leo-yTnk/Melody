@@ -1,5 +1,15 @@
 'use strict';
-const navbtn = (k, cls = 'nav') => '<button type="button" class="' + cls + ((S.route.key === k || S.route.parent === k) ? ' active' : '') + '" data-act="go" ' + attr('key', k) + ' title="' + esc(names[k]) + '" aria-label="' + esc(names[k]) + '"' + ((S.route.key === k || S.route.parent === k) ? ' aria-current="page"' : '') + '>' + ic(paths[k] ? k : 'music') + '<span>' + esc(names[k]) + '</span></button>',
+// One navigation hierarchy, independent of where a tool was opened.
+const mainNav = ['home','library','playlist','explore'];
+function navSection(route=S.route) {
+  if (mainNav.includes(route.key) || route.key==='settings' || route.key==='search') return route.key;
+  if (['studio','study','recording','vis','universe','space','stats'].includes(route.key)) return 'explore';
+  if (route.key==='list') return 'playlist';
+  if (route.key==='import') return 'library';
+  return mainNav.includes(route.parent)?route.parent:'library';
+}
+const navLabel = k => k==='explore'?'Ferramentas':names[k];
+const navbtn = (k, cls = 'nav') => '<button type="button" class="' + cls + (navSection()===k?' active':'') + '" data-act="go" ' + attr('key', k) + ' title="' + esc(navLabel(k)) + '" aria-label="' + esc(navLabel(k)) + '"' + (navSection()===k?' aria-current="page"':'') + '>' + ic(paths[k] ? k : 'music') + '<span>' + esc(navLabel(k)) + '</span></button>',
   shortcut = (k, i = 0) => '<button class="shortcut" data-act="go" ' + attr('key', k) + '><span class="tileicon ' + ['', 'blue', 'sand'][i % 3] + '">' + ic(k) + '</span><span><b>' + esc(names[k]) + '</b><small>' + esc({
     library: 'Faixas e álbuns',
     studio: 'Equalizador e efeitos',
@@ -15,17 +25,30 @@ const record = () => '<svg class="record" aria-hidden="true" viewBox="0 0 400 40
   length: 83
 }, (_, i) => '<circle cx="200" cy="200" r="' + (66 + i * 1.5) + '" fill="none" stroke="' + (i % 5 === 0 ? '#82aaa1' : '#507a72') + '" stroke-width="' + (i % 5 === 0 ? .85 : .58) + '"/>').join('') + '<circle cx="200" cy="200" r="64" fill="#d4e3c4"/><path d="M140 222h120a64 64 0 0 1-120 0" fill="#97b49b"/><g stroke="#335a4b" stroke-width="3" stroke-linecap="round"><path d="M177 175v8m6-13v17m6-20v23m6-20v17m6-13v8"/></g><circle cx="200" cy="200" r="5" fill="#113536"/></g></svg>';
 function shell() {
-  let k = S.route.key,tab=primary.includes(k)?k:S.route.parent;document.body.classList.toggle('fullplayer',k==='player'&&!!S.current);
-  $('#side').innerHTML = '<div class="brand"><i class="logo">' + ic('logo') + '</i><b>Melody</b></div>' + primary.filter(x => x !== 'search').map(x => navbtn(x)).join('') + '<div class="label">Ferramentas</div>' + ['study', 'recording', 'studio', 'space'].map(x => navbtn(x)).join('') + '<div class="stretch"></div>' + ['stats', 'settings'].map(x => navbtn(x)).join('') + '<div class="resize" data-resize="side"></div>';
-  $('#tabs').innerHTML = primary.map(x => '<button data-act="go" ' + attr('key', x) + ' class="' + (tab === x ? 'active' : '') + '"' + (tab === x ? ' aria-current="page"' : '') + '>' + ic(x) + '<span>' + names[x] + '</span></button>').join('');
-  $('#tabs').style.setProperty('--tab', Math.max(0, primary.indexOf(tab)));
-  $('#tabs').style.setProperty('--tabvis', primary.includes(tab) ? 1 : 0);
-  $('#bar').innerHTML = I('Recolher ou expandir barra lateral', 'fold', 'panel').replace('class="icon"', 'class="icon menubtn"') + (S.history.length ? I('Voltar', 'back', 'back') : '') + '<strong>' + esc(names[k] || k) + '</strong><div class="stretch"></div><button class="searchtop" data-act="go" data-key="search">' + ic('search') + '<span>Buscar</span><kbd>⌘ K</kbd></button>' + I('Abrir ou recolher fila lateral', 'context', 'queue').replace('class="icon"', 'class="icon desktopOnly"') + I('Ajustes', 'go', 'settings', 'data-key="settings"');
+  const k=S.route.key,tab=navSection();
+  document.body.classList.toggle('fullplayer',k==='player'&&!!S.current);
+  $('#side').innerHTML='<div class="brand"><i class="logo">'+ic('logo')+'</i><b>Melody</b></div><nav class="side-main" aria-label="Principal">'+mainNav.map(x=>navbtn(x)).join('')+'</nav><div class="stretch"></div>'+navbtn('settings')+'<div class="resize" data-resize="side"></div>';
+  $('#tabs').innerHTML=mainNav.map(x=>navbtn(x,'tab')).join('');
+  $('#tabs').style.setProperty('--tab',Math.max(0,mainNav.indexOf(tab)));
+  $('#tabs').style.setProperty('--tabvis',mainNav.includes(tab)?1:0);
+  $('#bar').innerHTML=I('Recolher ou expandir barra lateral','fold','panel').replace('class="icon"','class="icon menubtn"')+
+    (S.history.length?I('Voltar','back','back'):'')+'<strong>'+esc(k==='explore'?'Ferramentas':names[k]||k)+'</strong><div class="stretch"></div>'+
+    '<button class="searchtop" data-act="go" data-key="search" aria-label="Buscar">'+ic('search')+'<span>Buscar</span><kbd>⌘ K</kbd></button>'+
+    I('Abrir ou recolher fila lateral','context','queue').replace('class="icon"','class="icon desktopOnly"')+
+    I('Ajustes','go','settings','data-key="settings"').replace('class="icon"','class="icon mobile-settings"');
   mini();
 }
 function mini() {
   let t = S.current,
     e = $('#mini');
+  const resume=$('.resume-line [data-act=toggle]');
+  if(resume){
+    const state=audio.paused?'play':'pause';
+    if(resume.dataset.state!==state){
+      resume.dataset.state=state;
+      resume.innerHTML=ic(state)+esc(audio.paused?localizedText('Reproduzir','Play'):localizedText('Pausar','Pause'));
+    }
+  }
   e.hidden = !t || S.route.key === 'player';
   e.style.setProperty('--progress', (100 * clamp(audio.currentTime / (audio.duration || 1),0,1))+'%');
   if (e.hidden) {e.replaceChildren();e._markup=null;return;}
@@ -69,35 +92,35 @@ function recommend() {
   })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map(x => x.t);
 }
 function home() {
-  const recent = [...S.tracks].sort((a,b)=>b.added-a.added);
-  const t = S.current || recent[0];
-  const albums = [...new Set(recent.map(t=>t.album).filter(Boolean))];
-  const counts = StatisticsManager.ranks(S.events,'track');
-  const fav = [...new Set(S.tracks.filter(t=>t.favorite&&t.artist).map(t=>t.artist))];
-  const picks = recommend();
-  const shortcuts = '<section class="home-tools">'+sec('Acesso rápido',I('Personalizar atalhos','shortcuts','settings'))+
-    '<div class="shortcuts">'+S.p.shortcuts.map(shortcut).join('')+'</div></section>';
-  const feature = t ?
-    '<section class="hero listening-feature"><div class="herocopy"><div class="eyebrow">'+ic('album')+
-    (S.current?'Continuar ouvindo':'Da sua biblioteca')+'</div><h2>'+esc(t.title)+'</h2><p>'+
-    esc([t.artist,t.album].filter(Boolean).join(' · ')||t.name)+'</p><div class="controls">'+playBtn(t.id)+
-    B('Detalhes','trackdetail','info','feature-secondary',attr('id',t.id))+'</div></div><div class="feature-art">'+art(t)+'</div></section>' :
-    '<section class="welcome listening-feature"><div class="herocopy"><h2>Sua música,<br>do seu jeito.</h2><p>Importe seus arquivos e transforme sua coleção em um espaço de escuta pessoal.</p>'+
-    B('Importar músicas','files','plus','btn primary')+'</div><div class="feature-art record-art">'+record()+'</div></section>';
-  return head('Início',B('Importar','go','plus','btn','data-key="import"'))+
-    '<div class="home-feature">'+feature+'<div class="collection-summary"><div class="summary-stat">'+ic('library')+'<strong>'+S.tracks.length+'</strong><small>Faixas</small></div><div class="summary-stat">'+ic('album')+'<strong>'+albums.length+'</strong><small>Álbuns</small></div><div class="summary-stat">'+ic('playlist')+'<strong>'+S.lists.length+'</strong><small>Playlists</small></div>'+B('Abrir biblioteca','go','next','summary-link','data-key="library"')+'</div></div>'+
-    (t?'<div class="home-columns"><section class="home-recent">'+sec('Adicionadas recentemente',B('Ver todas','go','next','chip','data-key="library"'))+rows(recent.slice(0,5))+'</section>'+shortcuts+'</div>':shortcuts)+
+  const recent=[...S.tracks].sort((a,b)=>b.added-a.added);
+  const t=S.current||recent[0];
+  const albums=[...new Set(recent.map(t=>t.album).filter(Boolean))];
+  const shortcuts='<section class="home-tools">'+sec('Acesso rápido',I('Personalizar atalhos','shortcuts','settings'))+
+    '<div class="quick-links">'+S.p.shortcuts.map(k=>B(navLabel(k),'go',paths[k]?k:'music','quick-link',attr('key',k))).join('')+'</div></section>';
+  const feature=t?'<section class="resume-line"><button class="resume-art" data-act="'+(S.current?'go':'trackdetail')+'" '+(S.current?'data-key="player"':attr('id',t.id))+' aria-label="'+esc(S.current?'Abrir player':'Detalhes de '+t.title)+'">'+art(t)+'</button><div class="resume-copy"><small>'+esc(S.current?'Continuar ouvindo':'Adicionada recentemente')+'</small><h2>'+esc(t.title)+'</h2><p>'+esc([t.artist,t.album].filter(Boolean).join(' · ')||t.name)+'</p><div class="controls">'+
+    (S.current?B(audio.paused?'Reproduzir':'Pausar','toggle',audio.paused?'play':'pause','btn primary'):playBtn(t.id))+
+    B(S.current?'Abrir player':'Detalhes',S.current?'go':'trackdetail',S.current?'next':'info','btn quiet',S.current?'data-key="player"':attr('id',t.id))+'</div></div></section>':
+    '<section class="home-start"><div class="start-mark">'+ic('music')+'</div><div><h2>Sua biblioteca começa aqui.</h2><p class="help">Importe arquivos de áudio para ouvir e organizar sua música.</p>'+B('Importar músicas','files','plus','btn primary')+'</div></section>';
+  return head('Início',t?B('Importar','go','plus','quiet','data-key="import"'):'')+
+    feature+shortcuts+
+    (t?sec('Adicionadas recentemente',B('Ver todas','go','next','quiet','data-key="library"'))+rows(recent.slice(0,6)):'')+
     (albums.length?sec('Álbuns recentes')+'<div class="rail">'+albums.slice(0,15).map(a=>card(findTracks('album',a)[0],'group',a,findTracks('album',a)[0].artist,attr('key','album')+' '+attr('value',a))).join('')+'</div>':'')+
-    (fav.length?sec('Artistas favoritos')+fav.map(a=>B(a,'group','artist','chip',attr('key','artist')+' '+attr('value',a))).join(''):'')+
-    (picks.length?sec('Da sua coleção')+'<div class="rail">'+picks.map(t=>card(t)).join('')+'</div>':'')+
-    (counts.length?sec('Mais reproduzidas')+rows(getTracks(counts.slice(0,5).map(x=>x[0]))):'')+
-    (S.lists.length?sec('Playlists')+S.lists.slice(0,6).map(listRow).join(''):'')+
-    (t?sec('Seleção diária')+'<div class="rail">'+daily().map(t=>card(t)).join('')+'</div>':'');
+    (S.lists.length?sec('Playlists',B('Ver todas','go','next','quiet','data-key="playlist"'))+'<div class="flat-list">'+S.lists.slice(0,4).map(listRow).join('')+'</div>':'');
 }
 const groups = ['title', 'album', 'artist', 'composer', 'folder', 'genre', 'language', 'year', 'format', 'tags', 'rating'];
 function library() {
-  let l = S.lib;
-  return head('Biblioteca', B('Importar', 'go', 'plus', 'btn', 'data-key="import"')) + '<div class="library-toolbar"><div class="tools"><input id="libq" type="search" aria-label="Pesquisar na biblioteca" placeholder="Pesquisar na biblioteca" value="' + esc(l.q) + '"><select aria-label="Agrupar por" data-lib="group">' + opts(groups.map(k => [k, k === 'title' ? 'Faixas' : fields[k]]), l.group) + '</select>' + B('Filtros', 'filters', 'settings') + B('Favoritas','favfilter','heart','chip '+(S.lib.favs?'on':'')) + B(S.selecting ? 'Concluir' : 'Selecionar', 'select') + '</div><div class="tools">' + segments('Visualização', 'view', l.view, ['Lista', 'Grade', 'Tabela'], 'lib') + '<select aria-label="Ordenar" data-lib="sort">' + opts([['title', 'Título A–Z'], ['artist', 'Artista A–Z'], ['added', 'Mais recentes'], ['duration', 'Duração'], ['rating', 'Avaliação']], l.sort) + '</select>' + (S.selecting ? B('Editar seleção', 'bulk', 'edit') : '') + '</div></div><div id="libresults">' + libraryResults() + '</div>';
+  const l=S.lib;
+  const quickGroups=[['title','Faixas'],['album','Álbuns'],['artist','Artistas']];
+  const otherGroups=groups.filter(k=>!quickGroups.some(([id])=>id===k));
+  return head('Biblioteca',B('Importar','go','plus','quiet','data-key="import"'))+
+    '<div class="library-toolbar"><div class="library-search"><input id="libq" type="search" aria-label="Pesquisar na biblioteca" placeholder="Pesquisar na biblioteca" value="'+esc(l.q)+'">'+
+    I('Filtros','filters','settings')+I(S.selecting?'Concluir seleção':'Selecionar','select','check','aria-pressed="'+!!S.selecting+'"')+'</div>'+
+    '<div class="library-views">'+segments('Agrupar por','group',l.group,quickGroups,'lib')+
+    '<select aria-label="Outros agrupamentos" data-lib="group">'+opts([['title','Mais grupos'],...otherGroups.map(k=>[k,fields[k]])],otherGroups.includes(l.group)?l.group:'title')+'</select>'+
+    B('Favoritas','favfilter','heart','chip '+(l.favs?'on':''))+'</div>'+
+    '<div class="library-display">'+segments('Visualização','view',l.view,['Lista','Grade','Tabela'],'lib')+
+    '<select aria-label="Ordenar" data-lib="sort">'+opts([['title','Título A–Z'],['artist','Artista A–Z'],['added','Mais recentes'],['duration','Duração'],['rating','Avaliação']],l.sort)+'</select>'+
+    (S.selecting?B('Editar seleção','bulk','edit'):'')+'</div></div><div id="libresults">'+libraryResults()+'</div>';
 }
 function filtered() {
   let l = S.lib;
@@ -217,7 +240,14 @@ function searchPage() {
   return head('Buscar') + '<div class="tools"><input type="search" id="globalq" aria-label="Pesquisa universal" placeholder="Faixas, artistas, playlists ou ferramentas" value="' + esc(S.query || '') + '"></div><div id="results">' + SearchEngine.results(S.query || '') + '</div>';
 }
 function explore() {
-  return head('Explorar') + sec('Ferramentas de escuta') + '<div class="shortcuts">' + ['universe', 'vis', 'stats'].map(shortcut).join('') + '</div>' + sec('Prática musical') + '<div class="shortcuts">' + ['study', 'recording', 'studio', 'space'].map(shortcut).join('') + '</div>' + sec('Redescobrir na biblioteca') + (daily().length ? rows(daily()) : noTracks());
+  const favorites=[...new Set(S.tracks.filter(t=>t.favorite&&t.artist).map(t=>t.artist))],picks=recommend(),counts=StatisticsManager.ranks(S.events,'track');
+  return head('Ferramentas')+
+    sec('Escuta e criação')+'<div class="tool-list">'+['studio','study','recording','vis'].map(shortcut).join('')+'</div>'+
+    sec('Organização e descoberta')+'<div class="tool-list">'+['universe','space','stats'].map(shortcut).join('')+'</div>'+
+    (S.tracks.length?sec('Redescobrir na biblioteca')+'<div class="rail">'+daily().map(t=>card(t)).join('')+'</div>':'')+
+    (picks.length?sec('Da sua coleção')+'<div class="rail">'+picks.map(t=>card(t)).join('')+'</div>':'')+
+    (counts.length?sec('Mais reproduzidas')+rows(getTracks(counts.slice(0,5).map(x=>x[0]))):'')+
+    (favorites.length?sec('Artistas favoritos')+'<div class="quick-links">'+favorites.map(a=>B(a,'group','artist','quick-link',attr('key','artist')+' '+attr('value',a))).join('')+'</div>':'');
 }
 const trackGate = () => S.tracks.length ? empty('Escolha uma faixa', 'Abra uma música para trabalhar com seu áudio e seus metadados.') + '<div class="group">' + rows(S.tracks.slice(0, 25)) + '</div>' : noTracks(),
   range = (label, key, value, min, max, step, suffix = '') => '<label class="sl"><span>' + esc(label) + '<output>' + esc(value) + esc(suffix) + '</output></span><input type="range" aria-label="' + esc(label) + '" ' + attr('range', key) + ' min="' + min + '" max="' + max + '" step="' + step + '" value="' + esc(value) + '" ' + attr('suffix', suffix) + '></label>',

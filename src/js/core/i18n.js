@@ -62,6 +62,15 @@ const english = {
   'Início': 'Home',
   'Biblioteca': 'Library',
   'Playlists': 'Playlists',
+  'Ferramentas': 'Tools',
+  'Sua biblioteca começa aqui.': 'Your library starts here.',
+  'Importe arquivos de áudio para ouvir e organizar sua música.': 'Import audio files to listen to and organize your music.',
+  'Outros agrupamentos': 'Other groupings',
+  'Mais grupos': 'More groups',
+  'Escuta e criação': 'Listen and create',
+  'Organização e descoberta': 'Organize and discover',
+  'Concluir seleção': 'Finish selection',
+  'Adicionada recentemente': 'Recently added',
   'Explorar': 'Explore',
   'Buscar': 'Search',
   'Reproduzindo': 'Now playing',
@@ -357,3 +366,4 @@ function translateInterface(root = document.body) {
     if (english[v]) el.setAttribute(k, english[v]);
   }
 }
+

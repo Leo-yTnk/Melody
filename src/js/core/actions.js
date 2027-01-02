@@ -58,7 +58,7 @@ const actions = {
     render();
     if(S.p.context)MotionEngine.animate($('#context'),[{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],300);
   },
-  go: (d, e) => Router.go(d.key, '', d.key === 'player' ? $('#mini .art') : null),
+  go: (d, e) => Router.go(d.key, '', d.key === 'player' ? (e?.querySelector('.art') || $('#mini .art')) : null),
   back: () => Router.back(),
   fold: () => {
     const shell=$('#shell');shell.classList.add('motion-fold');
@@ -656,7 +656,7 @@ document.addEventListener('change', safe(async e => {
     if ($('#sheet').open) $('#libresults').innerHTML = libraryResults();
     else {
       render();
-      if (el.type === 'radio') $('[data-lib="view"]:checked')?.focus({preventScroll: true});
+      if (el.type === 'radio') $('[data-lib="'+el.dataset.lib+'"]:checked')?.focus({preventScroll: true});
     }
   }
   if (el.dataset.sel) {
@@ -698,3 +698,4 @@ document.addEventListener('change', safe(async e => {
     $('[data-range="hideWords"]')?.focus({preventScroll: true});
   }
 }));
+
