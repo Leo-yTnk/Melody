@@ -1,5 +1,5 @@
 # Melody
-Biblioteca musical pessoal e estúdio de áudio local. Versão 2.1.0.
+Biblioteca musical pessoal e estúdio de áudio local. Versão 2.2.0.
 
 ## Executar
 Não é necessário instalar dependências para usar o aplicativo.
@@ -34,3 +34,6 @@ Superfícies opacas, paleta terracota e neutros, página inicial editorial, atal
 
 ## Design 2.1
 Navegação em quatro áreas, página inicial sem painéis de indicadores, biblioteca por tarefa, ferramentas em lista, player ancorado na capa e transições compartilhadas de capa, título, controles e seleção de navegação. A versão estática mantém o mesmo código e não depende de conexão.
+
+## Design 2.2
+Destaque editorial e atalhos em cartões opacos, ferramentas de criação coloridas por função e listas agrupadas. Álbuns e faixas continuam com capas livres de painéis individuais. Transições de navegação usam somente uma seleção ou uma capa compartilhada, com transform/opacity; recálculos de geometria foram retirados das renderizações comuns, da animação da barra lateral e das entradas em cascata. Reordenação anima apenas linhas visíveis, e gestos preservam retorno elástico.

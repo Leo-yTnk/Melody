@@ -73,9 +73,9 @@ class MotionEngine {
 }
 class TransitionManager {
   static flights = new Map();
-  static panels = new Set();
+  static markers = new Set();
   static busy = false;
-  static duration = 420;
+  static duration = 250;
   static artKey(el){return el?.querySelector('img')?.getAttribute('src')||el?.querySelector('svg path')?.getAttribute('d')||'';}
   static rect(el) {
     if (!el || !el.isConnected) return null;
@@ -84,168 +84,120 @@ class TransitionManager {
     return r;
   }
   static snapshot(el,key='') {
-    const flight=this.flights.get(key);
-    if(flight && flight.slot===el) return {el:flight.node,rect:flight.wrap.getBoundingClientRect(),radius:getComputedStyle(flight.wrap).borderRadius};
-    const rect=this.rect(el);return rect?{el,rect,radius:getComputedStyle(el).borderRadius}:null;
+    if(!el)return null;
+    const flight=[...this.flights.values()].find(f=>f.slot===el);
+    const rect=this.rect(flight?.wrap||el);
+    return rect?{el,rect,artId:el.dataset.artId}:null;
   }
   static clean() {
     for(const f of [...this.flights.values()]) f.finish();
-    for(const p of [...this.panels]){p.animation?.cancel();p.el.remove();this.panels.delete(p);}
+    for(const m of [...this.markers]) m.finish();
   }
-  static morph(key,from,dest,{art=false,duration=this.duration}={}) {
-    const b=this.rect(dest);if(!from||!b||MotionEngine.reduced||!dest.animate)return;
-    const a=from.rect, cs=getComputedStyle(dest);
-    const props=['color','backgroundColor','fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','textAlign','whiteSpace','textOverflow','overflow','display','alignItems','justifyContent','placeItems','borderRadius','boxShadow'];
-    const look=Object.fromEntries(props.map(k=>[k,cs[k]]));
-    if (art && cs.backgroundImage !== 'none') look.backgroundImage = cs.backgroundImage;
-    // Artwork retains the actual source DOM node when it represents the same image.
-    const sameArt=art&&from.el.classList.contains('art')&&dest.classList.contains('art')&&this.artKey(from.el)===this.artKey(dest);
-    const node=sameArt?from.el:dest;
-    if(sameArt&&node.isConnected&&node!==dest&&!node.closest('.motion-flight'))node.replaceWith(node.cloneNode(true));
-    const slot=sameArt?dest:dest.cloneNode(true);
-    if(!sameArt)dest.replaceWith(slot);
-    const previousStyle=dest.getAttribute('style'),previousClass=dest.className,previousAria=dest.getAttribute('aria-hidden'),previousArtId=dest.getAttribute('data-art-id');
-    slot.classList.add('motion-slot');slot.setAttribute('aria-hidden','true');
-    const wrap=document.createElement('div');wrap.className='motion-flight'+(art?' art-flight':'');wrap.setAttribute('aria-hidden','true');
-    Object.assign(wrap.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',borderRadius:look.borderRadius});
-    node.className=previousClass;if(previousArtId===null)node.removeAttribute('data-art-id');else node.setAttribute('data-art-id',previousArtId);Object.assign(node.style,look,{width:'100%',height:'100%',margin:'0',transform:'none',transition:'none',maxWidth:'none',maxHeight:'none',minWidth:'0',minHeight:'0',position:'static',opacity:'1',visibility:'visible'});
-    if(!art&&node.matches('button')){const icon=node.querySelector('svg');if(icon&&['toggle','prev','skip'].includes(key))icon.style.fill='currentColor';}
-    if(art){const child=node.querySelector('img,svg');if(child?.tagName.toLowerCase()==='svg'){child.style.width='40%';child.style.height='40%';}else if(child){child.style.width='100%';child.style.height='100%';}}
-    wrap.append(node);document.body.append(wrap);
-    const f={wrap,node,slot,finish:null};
-    let done=false, animation;
-    f.finish=()=>{if(done)return;done=true;animation?.cancel();
-      node.className=previousClass;previousStyle===null?node.removeAttribute('style'):node.setAttribute('style',previousStyle);previousAria===null?node.removeAttribute('aria-hidden'):node.setAttribute('aria-hidden',previousAria);
-      if(!art&&node.matches('button')){const icon=node.querySelector('svg');icon?.style.removeProperty('fill');if(icon?.getAttribute('style')==='')icon.removeAttribute('style');}
-      if(art){const child=node.querySelector('img,svg');child?.style.removeProperty('width');child?.style.removeProperty('height');if(child?.getAttribute('style')==='')child.removeAttribute('style');}
-      if(slot.isConnected)slot.replaceWith(node);wrap.remove();if(this.flights.get(key)===f)this.flights.delete(key);
-    };
-    this.flights.set(key,f);
-    animation=wrap.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:from.radius},{transform:'none',borderRadius:look.borderRadius}],{duration,easing:MotionEngine.spring(360,34).easing,fill:'both'});
-    animation.finished.then(f.finish,f.finish);
+  // One artwork flight at a time; never detach live controls or animate painted
+  // properties such as radius, shadow or background. A small visual proxy follows
+  // a compositor transform while the real destination stays in the DOM.
+  static morph(key,from,dest,{duration=this.duration}={}) {
+    if(!from||!dest||MotionEngine.reduced||document.hidden||!dest.animate)return false;
+    const b=this.rect(dest),a=from.rect;
+    if(!b||!a||!from.el.classList.contains('art')||!dest.classList.contains('art'))return false;
+    if(from.artId&&dest.dataset.artId&&from.artId!==dest.dataset.artId)return false;
+    if(this.artKey(from.el)!==this.artKey(dest))return false;
+    if(Math.abs(a.left-b.left)+Math.abs(a.top-b.top)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)<3)return false;
+    this.clean();
+    const wrap=document.createElement('div'), style=getComputedStyle(dest);
+    wrap.className='motion-flight art-flight';
+    wrap.setAttribute('aria-hidden','true');
+    Object.assign(wrap.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',
+      borderRadius:style.borderRadius,backgroundColor:style.backgroundColor,color:style.color});
+    const image=dest.firstElementChild?.cloneNode(true);
+    if(image){image.removeAttribute('loading');wrap.append(image);}
+    document.body.append(wrap);
+    dest.classList.add('art-in-flight');
+    let done=false,animation;
+    const flight={wrap,slot:dest,finish:()=>{
+      if(done)return;done=true;
+      animation?.cancel();
+      dest.classList.remove('art-in-flight');
+      wrap.remove();
+      if(this.flights.get(key)===flight)this.flights.delete(key);
+    }};
+    this.flights.set(key,flight);
+    animation=wrap.animate([
+      {transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},
+      {transform:'none'}
+    ],{duration,easing:'cubic-bezier(.2,.76,.25,1)',fill:'both'});
+    animation.finished.then(flight.finish,flight.finish);
+    return true;
   }
-  static panel(from,dest) {
-    const b=this.rect(dest);if(!from||!b||!dest.animate)return;
-    const a=from.rect, el=document.createElement('div'), cs=getComputedStyle(dest);
-    el.className='motion-panel';el.setAttribute('aria-hidden','true');
-    Object.assign(el.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',borderRadius:cs.borderRadius,backgroundColor:cs.backgroundColor});
-    document.body.append(el);let p={el};this.panels.add(p);
-    p.animation=el.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,borderRadius:from.radius,backgroundColor:from.background,opacity:1},{opacity:.85,offset:.45},{transform:'none',borderRadius:cs.borderRadius,backgroundColor:cs.backgroundColor,opacity:0}],{duration:360,easing:'cubic-bezier(.22,.8,.22,1)',fill:'both'});
-    const finish=()=>{el.remove();this.panels.delete(p)};p.animation.finished.then(finish,finish);
-  }
-  static elements(player) {
-    const root=player?$('.player'):$('#mini:not([hidden])');if(!root)return {};
-    const q=s=>root.querySelector(s);
-    return {cover:q('.art'),title:q(player?'h2':'.trackname b'),artist:q(player?'.sub':'.trackname small'),toggle:q('[data-act=toggle]'),prev:q('[data-act=prev]'),skip:q('[data-act=skip]'),queue:q('[data-act=go][data-key=queue]')};
+  static cover(player) {
+    return player?$('.player .art'):$('#mini:not([hidden]) .art');
   }
   static navSnapshot() {
-    return ['#side .nav.active','#tabs .tab.active'].map(selector=>{
-      const el=$(selector); return {selector,key:el?.dataset.key,rect:this.rect(el)};
-    });
+    const selector=innerWidth>740?'#side .nav.active':'#tabs .tab.active';
+    const el=$(selector);
+    return {selector,key:el?.dataset.key,rect:this.rect(el?.querySelector('.nav-motion-marker')||el)};
   }
-  static navTransition(snapshots) {
-    if(MotionEngine.reduced)return;
-    for(const old of snapshots){
-      const target=$(old.selector),rect=this.rect(target);
-      if(!old.rect||!rect||!target||old.key===target.dataset.key)continue;
-      const marker=document.createElement('div');
-      marker.className='nav-motion-marker'; marker.setAttribute('aria-hidden','true');
-      target.prepend(marker);target.classList.add('nav-moving');
-      const animation=MotionEngine.animate(marker,[
-        {transform:`translate(${old.rect.left-rect.left}px,${old.rect.top-rect.top}px) scale(${old.rect.width/rect.width},${old.rect.height/rect.height})`},
-        {transform:'none'}
-      ],MotionEngine.spring(360,34));
-      const finish=()=>{marker.remove();target.classList.remove('nav-moving')};
-      if(animation)animation.finished.then(finish,finish);else finish();
-    }
+  static marker(target,oldRect,className,moving,axis='both') {
+    const b=this.rect(target);
+    if(!oldRect||!b||!target)return;
+    const dx=oldRect.left-b.left,dy=axis==='x'?0:oldRect.top-b.top;
+    if(Math.abs(dx)+Math.abs(dy)<2)return;
+    const marker=document.createElement('span');
+    marker.className=className;marker.setAttribute('aria-hidden','true');
+    target.prepend(marker);target.classList.add(moving);
+    const animation=MotionEngine.animate(marker,[
+      {transform:`translate(${dx}px,${dy}px) scale(${oldRect.width/b.width},${oldRect.height/b.height})`},
+      {transform:'none'}
+    ],180);
+    const entry={finish:()=>{animation?.cancel();marker.remove();target.classList.remove(moving);this.markers.delete(entry);}};
+    this.markers.add(entry);
+    if(animation)animation.finished.then(entry.finish,entry.finish);else entry.finish();
   }
   static change(fn,back,origin,previous,next) {
-    const navBefore=this.navSnapshot();
-    const sectionChange = previous?.key === next?.key &&
-      ['study', 'recording'].includes(next.key) && previous.arg !== next.arg;
-    const previousSegment = sectionChange && this.rect($('.segment-flight') || $('.tool-segments [aria-current]'));
+    const animate=!MotionEngine.reduced&&!document.hidden;
+    const navBefore=animate?this.navSnapshot():null;
+    const sectionChange=previous?.key===next?.key&&['study','recording'].includes(next.key)&&previous.arg!==next.arg;
+    const segmentBefore=animate&&sectionChange?this.rect($('.segment-flight')||$('.tool-segments [aria-current]')):null;
     const isPlayer=previous?.key==='player',toPlayer=next?.key==='player';
     const songTransition=previous?.key==='track'||next?.key==='track';
-    const playerMorph=!songTransition&&isPlayer!==toPlayer&&!!S.current;
-    const old=playerMorph?this.elements(isPlayer):{};
-    const from=Object.fromEntries(Object.entries(old).map(([k,v])=>[k,this.snapshot(v,k)]));
-    if(playerMorph&&toPlayer&&origin?.dataset.artId===S.id)from.cover=this.snapshot(origin,'cover');
-    const trackPlayer = songTransition && (isPlayer||toPlayer);
-    const cover=playerMorph?null:this.snapshot(trackPlayer?$('#page .shared'):(origin||(back?$('#page .shared'):null)),'collection');
-    if(!back&&cover&&origin){const btn=origin.closest('button');this.collectionOrigin=btn?{act:btn.dataset.act,id:btn.dataset.id,key:btn.dataset.key,value:btn.dataset.value}:null;}
+    const playerMorph=animate&&!songTransition&&isPlayer!==toPlayer&&!!S.current;
+    const trackPlayer=animate&&songTransition&&(isPlayer||toPlayer);
+    const cover=animate?this.snapshot(playerMorph?(toPlayer&&origin?.dataset.artId===S.id?origin:this.cover(isPlayer)):
+      trackPlayer?$('#page .shared'):(origin||(back?$('#page .shared'):null))):null;
+    if(!back&&cover&&origin){
+      const btn=origin.closest('button');
+      this.collectionOrigin=btn?{act:btn.dataset.act,id:btn.dataset.id,key:btn.dataset.key,value:btn.dataset.value}:null;
+    }
     this.clean();this.busy=true;
     try{fn()}finally{this.busy=false;}
-    if(MotionEngine.reduced||document.hidden)return;
-    this.navTransition(navBefore);
-    if (sectionChange) {
-      const segment = $('.tool-segments [aria-current]');
-      const bounds = this.rect(segment);
-      const offset = previousSegment && bounds ? previousSegment.left - bounds.left : 0;
-      if (offset) {
-        const marker = document.createElement('span');
-        marker.className = 'segment-flight';
-        marker.ariaHidden = 'true';
-        segment.prepend(marker);
-        segment.classList.add('segment-moving');
-        const movement = MotionEngine.animate(marker, [
-          {transform: 'translateX(' + offset + 'px) scaleX(' + previousSegment.width / bounds.width + ')'},
-          {transform: 'none'}
-        ], MotionEngine.spring());
-        const finish = () => { marker.remove(); segment.classList.remove('segment-moving'); };
-        if (movement) movement.finished.then(finish, finish); else finish();
-      }
-      MotionEngine.animate($('.tool-content'), [{opacity: .55}, {opacity: 1}], 160);
+    if(!animate)return;
+    if(sectionChange){
+      this.marker($('.tool-segments [aria-current]'),segmentBefore,'segment-flight','segment-moving','x');
       return;
     }
-    if(playerMorph){
-      const targets=this.elements(toPlayer);
-      // Only shared objects travel; avoid expanding an artificial background panel.
-      for(const [k,d] of Object.entries(targets))this.morph(k,from[k],d,{art:k==='cover',duration:k==='cover'?420:380});
-      const extra=toPlayer?$$('.player > select,.player .wave,.player .seek,.player .times,.player .controls > button:not([data-act=toggle]):not([data-act=prev]):not([data-act=skip]):not([data-key=queue]),.fullplayer .heading'):$$('#tabs,#bar');
-      extra.filter(el=>!el.classList.contains('motion-slot')).forEach((el,i)=>MotionEngine.animate(el,[{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],Math.min(380,240+i*12)));
-      return;
-    }
+    if(playerMorph){this.morph('cover',cover,this.cover(toPlayer));return;}
     let dest=$('#page .shared');
-    if(back&&cover&&!dest){const key=this.collectionOrigin;dest=$$('#page .card .art,#page .item .art,#page .row .art').find(el=>{const b=el.closest('button');return key&&b&&b.dataset.act===key.act&&b.dataset.id===key.id&&b.dataset.key===key.key&&b.dataset.value===key.value&&this.rect(el)});this.collectionOrigin=null;}
-    if(cover&&dest&&(!songTransition||cover.el.dataset.artId===dest.dataset.artId))
-      this.morph('collection',cover,dest,{art:true});
-    if (SongGesture.direction && previous.key === 'track' && next.key === 'track') {
-      const shift = 28 * SongGesture.direction;
-      const timing = MotionEngine.spring(360, 34);
-      MotionEngine.animate($('.song-cover'), [
-        {opacity:.48,transform:'translateX(' + shift + 'px)'}, {opacity:1,transform:'none'}
-      ], timing);
-      MotionEngine.animate($('.song-copy'), [
-        {opacity:.6,transform:'translateX(' + shift / 2 + 'px)'}, {opacity:1,transform:'none'}
-      ], timing);
+    if(back&&cover&&!dest){
+      const key=this.collectionOrigin;
+      dest=$$('#page .card .art,#page .item .art,#page .row .art,#page .resume-art .art').find(el=>{
+        const b=el.closest('button');
+        return key&&b&&b.dataset.act===key.act&&b.dataset.id===key.id&&b.dataset.key===key.key&&b.dataset.value===key.value&&this.rect(el);
+      });
+      this.collectionOrigin=null;
+    }
+    if(cover&&dest&&this.morph('collection',cover,dest))return;
+    if(SongGesture.direction&&previous?.key==='track'&&next?.key==='track'){
+      MotionEngine.animate($('.song-cover'),[{opacity:.8,transform:'translateX('+12*SongGesture.direction+'px)'},{opacity:1,transform:'none'}],180);
       return;
     }
-    if(songTransition&&next.key==='track'){
-      MotionEngine.animate($('.song-copy'),[{opacity:.55,transform:'translateY(5px)'},{opacity:1,transform:'none'}],220);
-      MotionEngine.animate($('.song-panels'),[{opacity:.4,transform:'translateY(8px)'},{opacity:1,transform:'none'}],260);
-      if(!cover)MotionEngine.animate($('.song-hero .art'),[{opacity:.55},{opacity:1}],220);
-      return;
+    if(navBefore){
+      const target=$(navBefore.selector);
+      if(target&&navBefore.key!==target.dataset.key){
+        this.marker(target,navBefore.rect,'nav-motion-marker','nav-moving');return;
+      }
     }
-    // Animate only entering sections rather than fading or moving the entire app.
-    const sections=Array.from($('#page').children).filter(e=>!e.contains(dest)&&!e.matches('.motion-slot')&&!e.querySelector('.motion-slot')).slice(0,7);
-    sections.forEach((el,i)=>MotionEngine.animate(el,[{opacity:.72,transform:`translateY(${back?-4:5}px)`},{opacity:1,transform:'none'}],Math.min(240,175+i*8)));
-    
-  }
-  static layoutSnapshot(){
-    if(this.busy||MotionEngine.reduced||document.hidden)return new Map();
-    const map=new Map(), counts=new Map();
-    for(const el of $$('#page .row[data-track],#page .card[data-act],#page .item[data-id],#page .player .art')){
-      let raw=el.dataset.track||[el.dataset.act,el.dataset.id,el.dataset.key,el.dataset.value].join('|');
-      if(el.matches('.player .art'))raw='player-cover|'+el.dataset.artId;
-      let n=counts.get(raw)||0;counts.set(raw,n+1);let r=this.rect(el);if(r)map.set(raw+'|'+n,{el,rect:r});if(map.size>=24)break;
-    }return map;
-  }
-  static layout(before,after){
-    if(!before.size||this.busy||MotionEngine.reduced)return;
-    for(const [key,b] of after){const a=before.get(key);if(!a||a.el===b.el)continue;const dx=a.rect.left-b.rect.left,dy=a.rect.top-b.rect.top;
-      if(key.startsWith('player-cover|')&&Math.abs(a.rect.width-b.rect.width)>3) this.morph('mode-cover',{...a,radius:getComputedStyle(b.el).borderRadius},b.el,{art:true,duration:350});
-      else if(Math.abs(dx)+Math.abs(dy)>2&&Math.abs(dx)+Math.abs(dy)<900)MotionEngine.animate(b.el,[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],300);
-    }
+    // No entrance animation on large lists, whole screens or content panels.
+    MotionEngine.animate($('#page .heading h1'),[{opacity:.76,transform:'translateY(3px)'},{opacity:1,transform:'none'}],150);
   }
 }
 class Router {

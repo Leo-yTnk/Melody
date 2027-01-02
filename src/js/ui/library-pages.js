@@ -19,7 +19,8 @@ const navbtn = (k, cls = 'nav') => '<button type="button" class="' + cls + (navS
     universe: 'Mapa da coleção',
     playlist: 'Coleções pessoais',
     lyrics: 'Letras sincronizadas',
-    stats: 'Seu histórico'
+    stats: 'Seu histórico',
+    vis: 'Visualizador de áudio'
   }[k] || 'Abrir ferramenta') + '</small></span><span class="chev">' + ic('next') + '</span></button>';
 const record = () => '<svg class="record" aria-hidden="true" viewBox="0 0 400 400"><g transform="rotate(-19 200 200)"><circle cx="200" cy="200" r="192" fill="#092f32"/>' + Array.from({
   length: 83
@@ -53,8 +54,8 @@ function mini() {
   e.style.setProperty('--progress', (100 * clamp(audio.currentTime / (audio.duration || 1),0,1))+'%');
   if (e.hidden) {e.replaceChildren();e._markup=null;return;}
   const markup = '<button data-act="go" data-key="player" aria-label="Abrir player">' + art(t) + '</button><button class="trackname" data-act="go" data-key="player"><b>' + esc(t.title) + '</b><small>' + esc(t.artist || 'Artista desconhecido') + '</small></button>' + I('Faixa anterior', 'prev', 'prev').replace('class="icon"', 'class="icon desktop"') + I(audio.paused ? 'Reproduzir' : 'Pausar', 'toggle', audio.paused ? 'play' : 'pause') + I('Próxima faixa', 'skip', 'skip') + I('Fila', 'go', 'queue', 'data-key="queue"');
-  if(e._markup!==markup&&e._track===t.id&&e._title===t.title&&e._artist===t.artist&&e._cover===t.cover&&e.querySelector('[data-act=toggle]')){const b=e.querySelector('[data-act=toggle]');b.innerHTML=ic(audio.paused?'play':'pause');b.setAttribute('aria-label',audio.paused?'Reproduzir':'Pausar');b.title=audio.paused?'Reproduzir':'Pausar';const flying=TransitionManager.flights.get('toggle')?.node;if(flying){flying.innerHTML=b.innerHTML;flying.setAttribute('aria-label',b.getAttribute('aria-label'));}e._markup=markup;}
-  if(e._markup!==markup){const old=e.querySelector('.art');const preserve=old&&!old.classList.contains('motion-slot')&&e._track===t.id; e.innerHTML=markup;const fresh=e.querySelector('.art');if(preserve&&fresh&&TransitionManager.artKey(old)===TransitionManager.artKey(fresh))fresh.replaceWith(old);e._markup=markup;e._track=t.id;e._title=t.title;e._artist=t.artist;e._cover=t.cover;}
+  if(e._markup!==markup&&e._track===t.id&&e._title===t.title&&e._artist===t.artist&&e._cover===t.cover&&e.querySelector('[data-act=toggle]')){const b=e.querySelector('[data-act=toggle]');b.innerHTML=ic(audio.paused?'play':'pause');b.setAttribute('aria-label',audio.paused?'Reproduzir':'Pausar');b.title=audio.paused?'Reproduzir':'Pausar';e._markup=markup;}
+  if(e._markup!==markup){const old=e.querySelector('.art');const preserve=old&&e._track===t.id; e.innerHTML=markup;const fresh=e.querySelector('.art');if(preserve&&fresh&&TransitionManager.artKey(old)===TransitionManager.artKey(fresh))fresh.replaceWith(old);e._markup=markup;e._track=t.id;e._title=t.title;e._artist=t.artist;e._cover=t.cover;}
 }
 const playBtn = id => B('Reproduzir', 'play', 'play', 'btn primary', attr('id', id)),
   getTracks = ids => ids.map(id => S.track(id)).filter(Boolean),
@@ -96,7 +97,7 @@ function home() {
   const t=S.current||recent[0];
   const albums=[...new Set(recent.map(t=>t.album).filter(Boolean))];
   const shortcuts='<section class="home-tools">'+sec('Acesso rápido',I('Personalizar atalhos','shortcuts','settings'))+
-    '<div class="quick-links">'+S.p.shortcuts.map(k=>B(navLabel(k),'go',paths[k]?k:'music','quick-link',attr('key',k))).join('')+'</div></section>';
+    '<div class="quick-grid">'+S.p.shortcuts.map(k=>'<button class="quick-tile" data-act="go" '+attr('key',k)+'><span class="quick-glyph">'+ic(paths[k]?k:'music')+'</span><b>'+esc(navLabel(k))+'</b><span class="chev">'+ic('next')+'</span></button>').join('')+'</div></section>';
   const feature=t?'<section class="resume-line"><button class="resume-art" data-act="'+(S.current?'go':'trackdetail')+'" '+(S.current?'data-key="player"':attr('id',t.id))+' aria-label="'+esc(S.current?'Abrir player':'Detalhes de '+t.title)+'">'+art(t)+'</button><div class="resume-copy"><small>'+esc(S.current?'Continuar ouvindo':'Adicionada recentemente')+'</small><h2>'+esc(t.title)+'</h2><p>'+esc([t.artist,t.album].filter(Boolean).join(' · ')||t.name)+'</p><div class="controls">'+
     (S.current?B(audio.paused?'Reproduzir':'Pausar','toggle',audio.paused?'play':'pause','btn primary'):playBtn(t.id))+
     B(S.current?'Abrir player':'Detalhes',S.current?'go':'trackdetail',S.current?'next':'info','btn quiet',S.current?'data-key="player"':attr('id',t.id))+'</div></div></section>':
@@ -242,8 +243,8 @@ function searchPage() {
 function explore() {
   const favorites=[...new Set(S.tracks.filter(t=>t.favorite&&t.artist).map(t=>t.artist))],picks=recommend(),counts=StatisticsManager.ranks(S.events,'track');
   return head('Ferramentas')+
-    sec('Escuta e criação')+'<div class="tool-list">'+['studio','study','recording','vis'].map(shortcut).join('')+'</div>'+
-    sec('Organização e descoberta')+'<div class="tool-list">'+['universe','space','stats'].map(shortcut).join('')+'</div>'+
+    sec('Escuta e criação')+'<div class="tool-list tool-grid">'+['studio','study','recording','vis'].map(shortcut).join('')+'</div>'+
+    sec('Organização e descoberta')+'<div class="tool-list tool-group">'+['universe','space','stats'].map(shortcut).join('')+'</div>'+
     (S.tracks.length?sec('Redescobrir na biblioteca')+'<div class="rail">'+daily().map(t=>card(t)).join('')+'</div>':'')+
     (picks.length?sec('Da sua coleção')+'<div class="rail">'+picks.map(t=>card(t)).join('')+'</div>':'')+
     (counts.length?sec('Mais reproduzidas')+rows(getTracks(counts.slice(0,5).map(x=>x[0]))):'')+

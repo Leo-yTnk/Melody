@@ -56,14 +56,13 @@ const actions = {
     if (innerWidth < 1000) return Router.go('queue');
     S.pref('context', !S.p.context);
     render();
-    if(S.p.context)MotionEngine.animate($('#context'),[{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],300);
+    if(S.p.context)MotionEngine.animate($('#context'),[{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],180);
   },
   go: (d, e) => Router.go(d.key, '', d.key === 'player' ? (e?.querySelector('.art') || $('#mini .art')) : null),
   back: () => Router.back(),
   fold: () => {
-    const shell=$('#shell');shell.classList.add('motion-fold');
     S.pref('fold', !S.p.fold);
-    ThemeManager.apply();clearTimeout(shell._foldTimer);shell._foldTimer=setTimeout(()=>shell.classList.remove('motion-fold'),340);
+    ThemeManager.apply();
   },
   files: async () => LibraryManager.add(await pick(audioAccept, true)),
   folder: async () => {

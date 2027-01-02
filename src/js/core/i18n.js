@@ -208,6 +208,7 @@ const english = {
   'Escolha uma faixa': 'Choose a track',
   'Abra uma música para trabalhar com seu áudio e seus metadados.': 'Open a track to work with its audio and metadata.',
   'Visualizador': 'Visualizer',
+  'Visualizador de áudio': 'Audio visualizer',
   'Tela cheia': 'Full screen',
   'Ativar análise': 'Enable analysis',
   'Intensidade': 'Intensity',

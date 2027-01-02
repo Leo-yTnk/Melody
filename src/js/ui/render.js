@@ -42,7 +42,6 @@ class UIManager {
     shell();
       drawEQ();SmartMaster.updateUI();contextPanel();
     ThemeManager.apply();
-    tintCollection();
     if (r === 'universe') requestAnimationFrame(() => MusicUniverse.zoom ? MusicUniverse.draw() : MusicUniverse.fit());
     if ($('canvas.wave')) {
       PlaybackManager.waveform();
@@ -66,11 +65,14 @@ class UIManager {
   }
 }
 function render() {
-  const before=TransitionManager.layoutSnapshot(),oldTrack=$('#page .player .art')?.dataset.artId;
+  // Ordinary updates are immediate. Only explicitly changed player layouts
+  // get a shared artwork transition; no geometry scan on each refresh.
+  const current=$('#page .player'), expected=({'Compacto':'compact','Imersivo':'immersive'}[S.p.mode]||'classic');
+  const cover=!TransitionManager.busy&&!MotionEngine.reduced&&current&&S.route.key==='player'&&!current.classList.contains(expected)
+    ?TransitionManager.snapshot(current.querySelector('.art')):null;
   if(!TransitionManager.busy)TransitionManager.clean();
   UIManager.render();
-  TransitionManager.layout(before,TransitionManager.layoutSnapshot());
-  if(!TransitionManager.busy&&oldTrack&&S.route.key==='player'&&oldTrack!==S.id){$$('.player .art,.player h2,.player .sub').forEach((e,i)=>MotionEngine.animate(e,[{opacity:.25,transform:'translateX(7px)'},{opacity:1,transform:'none'}],240+i*35));}
+  if(cover)TransitionManager.morph('mode-cover',cover,$('#page .player .art'),{duration:220});
 }
 function anchorPopover(button) {
   if (innerWidth < 741 || !button) return;
@@ -87,24 +89,6 @@ function anchorPopover(button) {
     opacity: 1,
     transform: 'none'
   }], 200);
-}
-async function tintCollection() {
-  let h = $('.collectionheader'),
-    img = h?.querySelector('img');
-  if (!img) return;
-  try {
-    await img.decode();
-    if (!h.isConnected) return;
-    let c = document.createElement('canvas');
-    c.width = c.height = 12;
-    let ctx = c.getContext('2d');
-    ctx.drawImage(img, 0, 0, 12, 12);
-    let d = ctx.getImageData(0, 0, 12, 12).data,
-      values = [0, 0, 0];
-    for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) values[j] += d[i + j];
-    h.style.backgroundColor = 'rgb(' + values.map(n => Math.round(16 + n / 144 * .36)).join(',') + ')';
-    h.classList.add('tinted');
-  } catch {}
 }
 function contextPanel() {
   let el = $('#context');
@@ -190,19 +174,25 @@ async function manageOrder(from, to, remove = false) {
     l = S.lists.find(l => l.id === S.route.arg),
     arr = k === 'queue' ? S.queue : l?.ids;
   if (!arr || from < 0 || from >= arr.length || !remove && (to < 0 || to >= arr.length)) return;
-  let old = new Map($$('[data-track]').map(e => [e.dataset.track, e.getBoundingClientRect().top]));
+  const visibleRows = () => {
+    const visible=[];
+    if(MotionEngine.reduced||document.hidden)return visible;
+    for(const el of $$('#page [data-track]')){const rect=TransitionManager.rect(el);if(rect)visible.push([el,rect.top]);if(visible.length>=12)break;}
+    return visible;
+  };
+  let old = new Map(visibleRows().map(([e,y])=>[e.dataset.track,y]));
   if(k==='queue'){let [entry]=QueueManager.entries.splice(from,1);if(!remove)QueueManager.entries.splice(to,0,entry)}
   let [v] = arr.splice(from, 1);
   if (!remove) arr.splice(to, 0, v);
   await (k === 'queue' ? QueueManager.save() : saveLists());
   render();
-  for (let e of $$('[data-track]')) {
-    let dy = old.get(e.dataset.track) - e.getBoundingClientRect().top;
+  for (let [e,y] of visibleRows()) {
+    let dy = old.get(e.dataset.track) - y;
     if (dy) MotionEngine.animate(e, [{
       transform: 'translateY(' + dy + 'px)'
     }, {
       transform: 'none'
-    }]);
+    }], 200);
   }
 }
 const audioAccept = 'audio/*,.mp3,.m4a,.mp4,.aac,.wav,.wave,.flac,.alac,.ogg,.oga,.opus,.aif,.aiff,.wma,.webm,.mka,.caf,.amr,.mp2,.ac3,.3gp',

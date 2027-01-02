@@ -15,6 +15,6 @@ def inline_js(match):
 html = re.sub(r'<link rel="stylesheet" href="(\./[^"]+)">', inline_css, html)
 html = re.sub(r'<script defer src="(\./[^"]+)"></script>', inline_js, html)
 html = html.replace("script-src 'self'", "script-src " + ' '.join(hashes))
-out = Path(sys.argv[1]) if len(sys.argv)>1 else root / 'Melody-2.1.0.html'
+out = Path(sys.argv[1]) if len(sys.argv)>1 else root / 'Melody-2.2.0.html'
 out.write_text(html, encoding='utf-8')
 print(f'{out}: {out.stat().st_size:,} bytes')
