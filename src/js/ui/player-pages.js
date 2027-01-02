@@ -14,11 +14,6 @@ function contextTracksForSong() {
   }
   return QueueManager.libraryIds();
 }
-function listeningBackdrop(track) {
-  return validImage(track.cover)
-    ? '<div class="listening-ambient" aria-hidden="true"><img alt="" src="' + esc(track.cover) + '"></div>'
-    : '';
-}
 function songPage() {
   const track = S.track(S.route.arg);
   if (!track) return head('Detalhes da música') + empty('Faixa indisponível', 'Escolha outra música na biblioteca.') +
@@ -64,7 +59,7 @@ function songPage() {
     .replace('class="icon"', 'class="icon song-play"');
 
   return '<article class="song-page" ' + attr('song', track.id) + '><header class="song-hero listening-light">' +
-    listeningBackdrop(track) + '<div class="song-visual"><div class="song-cover" ' +
+    '<div class="song-visual"><div class="song-cover" ' +
     (previous ? 'data-previous ' : '') + (next ? 'data-next' : '') + '>' + art(track, 'shared') +
     '</div>' + navigation + '</div><div class="song-copy"><h1 dir="auto" tabindex="-1">' + esc(track.title) + '</h1>' +
     (links ? '<div class="song-links">' + links + '</div>' : '') +
@@ -112,7 +107,7 @@ function player() {
   return head('Reproduzindo', I('Recolher player', 'back', 'down')) + '<div class="player listening-light ' + ({
     'Compacto': 'compact',
     'Imersivo': 'immersive'
-  }[S.p.mode] || 'classic') + ' ' + (audio.paused ? 'paused' : '') + '"><div>' + art(t, 'shared') + '</div><h2>' + esc(t.title) + '</h2><p class="sub">' + esc([t.artist, t.album, t.versionLabel].filter(Boolean).join(' · ') || t.name) + '</p><canvas class="wave" aria-label="Forma de onda da faixa"></canvas><input class="seek" aria-label="Posição na música" type="range" min="0" max="' + (t.duration || 1) + '" step=".01" value="' + audio.currentTime + '"><div class="times"><small class="elapsed"></small><small class="remaining"></small></div><div class="controls">' + I('Alternar reprodução aleatória', 'shuffle', 'shuffle', attr('state', !!S.p.shuffle)) + I('Anterior', 'prev', 'prev') + I(audio.paused ? 'Reproduzir' : 'Pausar', 'toggle', audio.paused ? 'play' : 'pause').replace('class="icon"', 'class="icon playbig"') + I('Próxima', 'skip', 'skip') + I('Repetição', 'repeat', 'loop', attr('state', S.p.repeat && S.p.repeat !== 'Desativada')) + '</div><div class="controls">' + I(t.favorite ? 'Remover favorito' : 'Favoritar', 'favorite', 'heart', attr('id', t.id) + ' ' + attr('state', !!t.favorite)) + B('Letra', 'go', 'lyrics', 'chip glass-control', 'data-key="lyrics"') + B('Fila', 'go', 'queue', 'chip glass-control', 'data-key="queue"') + I('Detalhes da música', 'trackdetail', 'info', attr('id', t.id)) + I('Opções da faixa', 'trackmenu', 'more', attr('id', t.id)) + '</div>' + listeningBackdrop(t) + '</div>' + (S.p.mode === 'Lírico' ? lyricsView() : '') + playerOptions(t);
+  }[S.p.mode] || 'classic') + ' ' + (audio.paused ? 'paused' : '') + '"><div>' + art(t, 'shared') + '</div><h2>' + esc(t.title) + '</h2><p class="sub">' + esc([t.artist, t.album, t.versionLabel].filter(Boolean).join(' · ') || t.name) + '</p><canvas class="wave" aria-label="Forma de onda da faixa"></canvas><input class="seek" aria-label="Posição na música" type="range" min="0" max="' + (t.duration || 1) + '" step=".01" value="' + audio.currentTime + '"><div class="times"><small class="elapsed"></small><small class="remaining"></small></div><div class="controls">' + I('Alternar reprodução aleatória', 'shuffle', 'shuffle', attr('state', !!S.p.shuffle)) + I('Anterior', 'prev', 'prev') + I(audio.paused ? 'Reproduzir' : 'Pausar', 'toggle', audio.paused ? 'play' : 'pause').replace('class="icon"', 'class="icon playbig"') + I('Próxima', 'skip', 'skip') + I('Repetição', 'repeat', 'loop', attr('state', S.p.repeat && S.p.repeat !== 'Desativada')) + '</div><div class="controls">' + I(t.favorite ? 'Remover favorito' : 'Favoritar', 'favorite', 'heart', attr('id', t.id) + ' ' + attr('state', !!t.favorite)) + B('Letra', 'go', 'lyrics', 'chip glass-control', 'data-key="lyrics"') + B('Fila', 'go', 'queue', 'chip glass-control', 'data-key="queue"') + I('Detalhes da música', 'trackdetail', 'info', attr('id', t.id)) + I('Opções da faixa', 'trackmenu', 'more', attr('id', t.id)) + '</div>' + '</div>' + (S.p.mode === 'Lírico' ? lyricsView() : '') + playerOptions(t);
 }
 function playerOptions(track) {
   return '<div class="player-options">' + sec('Velocidade e tom') +
@@ -283,3 +278,4 @@ function waveDraw(progressOnly = false) {
     }
   }
 }
+

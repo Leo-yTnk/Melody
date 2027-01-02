@@ -2,6 +2,7 @@
 class UIManager {
   static render() {
     let r = S.route.key;
+    $('#page').dataset.route = r;
     $('#shell').classList.toggle('withcontext', !!S.p.context);
     $('#scroll').classList.toggle('grouped', r === 'settings');
     $('#page').classList.toggle('settingspage', r === 'settings');
@@ -263,3 +264,4 @@ async function resetSettings() {
     if (button.isConnected) button.disabled = false;
   }
 }
+

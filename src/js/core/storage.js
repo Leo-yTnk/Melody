@@ -120,7 +120,7 @@ const db = new StorageManager(),
     density: 'Normal',
     size: 16,
     blur: 4,
-    accent: '#007aff',
+    accent: '#a33a35',
     start: 'home',
     continuous: true,
     resume: true,
@@ -134,3 +134,4 @@ const db = new StorageManager(),
     dedup: true,
     masterEnabled: false, masterMode: "balanced", masterAmount: 70, eqHeadroom: true
   };
+
